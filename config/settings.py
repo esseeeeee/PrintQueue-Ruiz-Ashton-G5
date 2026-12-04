@@ -9,6 +9,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = config("SECRET_KEY")
 DEBUG = config("DEBUG", default=False, cast=bool)
 ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="127.0.0.1,localhost", cast=Csv())
+CSRF_TRUSTED_ORIGINS = config("CSRF_TRUSTED_ORIGINS", default="", cast=Csv())
+
+# Render sets RENDER_EXTERNAL_HOSTNAME (e.g. printqueue.onrender.com) automatically.
+RENDER_EXTERNAL_HOSTNAME = config("RENDER_EXTERNAL_HOSTNAME", default="")
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_EXTERNAL_HOSTNAME}")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -23,6 +30,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",   # serves collected static files in production
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -61,6 +69,8 @@ DATABASES = {
         "HOST": config("DB_HOST"),
         "PORT": config("DB_PORT", default="5432"),
         "OPTIONS": {"sslmode": config("DB_SSLMODE", default="require")},
+        "CONN_MAX_AGE": config("DB_CONN_MAX_AGE", default=60, cast=int),
+        "CONN_HEALTH_CHECKS": True,
     }
 }
 
@@ -108,6 +118,39 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
+# --- File storage ---
+# Static files: WhiteNoise (compressed + cache-busted names after collectstatic).
+# Uploaded files: local disk by default. Free hosts like Render wipe the disk on every
+# restart/deploy, so production stores uploads in Supabase Storage (S3-compatible)
+# when USE_S3_MEDIA=True. Files stay private: they are only sent by permission-checked views.
+USE_S3_MEDIA = config("USE_S3_MEDIA", default=False, cast=bool)
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": (
+            "django.contrib.staticfiles.storage.StaticFilesStorage"
+            if DEBUG or RUNNING_TESTS
+            else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+        ),
+    },
+}
+if USE_S3_MEDIA and not RUNNING_TESTS:
+    STORAGES["default"] = {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "bucket_name": config("S3_BUCKET_NAME"),
+            "endpoint_url": config("S3_ENDPOINT_URL"),      # https://<project>.supabase.co/storage/v1/s3
+            "region_name": config("S3_REGION_NAME"),
+            "access_key": config("S3_ACCESS_KEY_ID"),
+            "secret_key": config("S3_SECRET_ACCESS_KEY"),
+            "default_acl": None,
+            "querystring_auth": True,
+            "file_overwrite": False,
+            "addressing_style": "path",
+            "signature_version": "s3v4",
+        },
+    }
+
 DEFAULT_AUTO_FIELD = "django.db.models.AutoField"  # SERIAL, as in the SDD
 
 MESSAGE_TAGS = {message_constants.ERROR: "error"}
@@ -124,6 +167,15 @@ SESSION_COOKIE_AGE = 60 * 60 * 8                   # log out automatically after
 if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+    # Render/Railway terminate HTTPS at a proxy and forward the original scheme in this header.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_SSL_REDIRECT = config("SECURE_SSL_REDIRECT", default=False, cast=bool)
     SECURE_HSTS_SECONDS = config("SECURE_HSTS_SECONDS", default=0, cast=int)
-    CSRF_TRUSTED_ORIGINS = config("CSRF_TRUSTED_ORIGINS", default="", cast=Csv())
+
+# --- Logging: send errors to the console so they appear in the hosting platform's logs ---
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "loggers": {"django": {"handlers": ["console"], "level": config("DJANGO_LOG_LEVEL", default="WARNING")}},
+}
