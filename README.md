@@ -5,7 +5,7 @@ Full-stack Django (templates) + PostgreSQL / Supabase. No SQLite.
 ## Live system (Project Development 4)
 | | |
 |---|---|
-| **Deployment link** | https://printqueue.onrender.com |
+| **Deployment link** | https://printqueue-w9l7.onrender.com |
 | **GitHub repository** | https://github.com/esseeeeee/PrintQueue-Ruiz-Ashton-G5 |
 | **Final SRS** | `docs/PrintQueue-Ruiz-Ashton-G5-SRS.pdf` |
 
