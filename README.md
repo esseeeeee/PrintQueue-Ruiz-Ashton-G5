@@ -2,6 +2,58 @@
 
 Full-stack Django (templates) + PostgreSQL / Supabase. No SQLite.
 
+## Live system (Project Development 4)
+| | |
+|---|---|
+| **Deployment link** | https://printqueue.onrender.com |
+| **GitHub repository** | https://github.com/esseeeeee/PrintQueue-Ruiz-Ashton-G5 |
+| **Final SRS** | `docs/PrintQueue-Ruiz-Ashton-G5-SRS.pdf` |
+
+The site runs on Render's free plan and sleeps when unused, so **the first load can take up to a minute**.
+
+### Test accounts (test passwords only)
+| Role | Username | Password |
+|---|---|---|
+| Administrator | `admin_demo` | `AdminDemo#2026` |
+| Print shop owner | `shop_demo` | `ShopDemo#2026` |
+| Student | `student_demo` | `StudentDemo#2026` |
+
+Sample data (created by `python manage.py seed_demo`): 2 print shops owned by `shop_demo`, 6 price rules for
+"Campus Print Hub", 3 PDF documents uploaded by `student_demo`, and 5 orders, one in each status
+(Pending, Printing, Ready for pickup, Completed with a cash payment, Cancelled).
+
+### Production setup
+| Requirement | How |
+|---|---|
+| Hosting | Render Web Service (free), deployed from the `main` branch |
+| Database | Supabase PostgreSQL (Session pooler, SSL required) – no SQLite |
+| Uploaded files | Supabase Storage (private bucket, S3 API) via `django-storages`, because Render's disk is wiped on every restart |
+| Server | `gunicorn config.wsgi:application` (not `runserver`) |
+| Static files | WhiteNoise + `collectstatic` (compressed, cache-busted file names) |
+| Settings | `DEBUG=False`; `SECRET_KEY`, database and storage credentials are Render environment variables, never in the code; Render's domain is added to `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` automatically; HTTPS redirect, secure cookies, HSTS |
+| Errors | Custom 404 / 403 / 400 / 500 / CSRF pages; errors are logged to the Render log |
+
+### Deployment steps followed
+1. **Production settings** (branch `deploy/production-settings`): added `gunicorn`, `whitenoise`, `django-storages[s3]` to
+   `requirements.txt`; WhiteNoise middleware + `STORAGES`; `SECURE_PROXY_SSL_HEADER`; optional Supabase Storage for uploads
+   (`USE_S3_MEDIA`); `build.sh`; `render.yaml`; the `seed_demo` command.
+2. **Supabase Storage**: Supabase dashboard → Storage → *New bucket* `printqueue-media` (**private**). Storage → Settings →
+   *S3 Connection*: copy the endpoint and region, then *New access key* to get the access key ID and secret.
+3. **Supabase database**: Project → *Connect* → **Session pooler** connection values (host `aws-…pooler.supabase.com`,
+   port `5432`, user `postgres.<project-ref>`).
+4. **Render**: *New → Web Service* → connect the GitHub repository → branch `main`, runtime Python 3
+   - Build command: `./build.sh` (installs packages, `collectstatic`, `migrate`, `seed_demo`)
+   - Start command: `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120`
+   - Instance type: Free
+5. **Environment variables** on Render (*Environment* tab):
+   `PYTHON_VERSION=3.12.7`, `DEBUG=False`, `SECRET_KEY=<long random string>`, `SECURE_SSL_REDIRECT=True`, `SECURE_HSTS_SECONDS=3600`,
+   `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT=5432`, `DB_SSLMODE=require`,
+   `USE_S3_MEDIA=True`, `S3_BUCKET_NAME=printqueue-media`, `S3_ENDPOINT_URL`, `S3_REGION_NAME`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`.
+   (Alternatively: *New → Blueprint* uses `render.yaml` and asks for the secret values.)
+6. **Deploy**, then check in a private window: HTTPS opens, CSS loads, login for every role works, the core feature works,
+   and a wrong URL such as `/does-not-exist/` shows the custom 404 page.
+7. **Git**: `deploy/production-settings` → Pull Request into `develop` → Pull Request from `develop` into `main` (Render redeploys `main` automatically).
+
 ## Project Development 1 – Account Feature
 | Requirement | Implementation |
 |---|---|
@@ -49,7 +101,7 @@ TEST_DB_HOST=localhost
 TEST_DB_PASSWORD=<your local postgres password>
 ```
 
-## Setup
+## Local setup
 ```bash
 git clone https://github.com/<your-username>/<your-repo-name>.git
 cd <your-repo-name>
