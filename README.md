@@ -120,3 +120,6 @@ python manage.py runserver
 ## Notes
 - `.env`, `venv/` and `__pycache__/` are git-ignored. Never commit real credentials.
 - After changing a model, run `python manage.py makemigrations` and commit the new migration file.
+
+## Author
+Developed by Ashton Ruiz
