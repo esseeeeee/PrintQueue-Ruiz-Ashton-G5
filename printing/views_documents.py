@@ -90,9 +90,12 @@ def document_download(request, pk):
     document = queryset.distinct().first()
     if document is None:
         raise Http404
+    # exists() first: cloud storage (S3/Supabase) opens files lazily and raises its own errors.
     try:
+        if not document.file.storage.exists(document.file.name):
+            raise FileNotFoundError
         handle = document.file.open("rb")
-    except (FileNotFoundError, ValueError):
+    except Exception:
         raise Http404("The file is missing from storage.")
     filename = document.file_name or os.path.basename(document.file.name)
     return FileResponse(handle, as_attachment=True, filename=filename)
