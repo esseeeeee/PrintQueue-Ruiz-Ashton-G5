@@ -115,9 +115,12 @@ def profile_photo(request):
     photo = request.user.profile_photo
     if not photo:
         raise Http404("No profile photo.")
+    # exists() first: cloud storage (S3/Supabase) opens files lazily and raises its own errors.
     try:
+        if not photo.storage.exists(photo.name):
+            raise FileNotFoundError
         handle = photo.open("rb")
-    except (FileNotFoundError, ValueError):
+    except Exception:
         raise Http404("Photo file is missing.")
     content_type = mimetypes.guess_type(photo.name)[0] or "application/octet-stream"
     response = FileResponse(handle, content_type=content_type)
