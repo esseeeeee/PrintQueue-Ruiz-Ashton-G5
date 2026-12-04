@@ -14,13 +14,14 @@ The site runs on Render's free plan and sleeps when unused, so **the first load 
 ### Test accounts (test passwords only)
 | Role | Username | Password |
 |---|---|---|
-| Administrator | `admin_demo` | `AdminDemo#2026` |
-| Print shop owner | `shop_demo` | `ShopDemo#2026` |
-| Student | `student_demo` | `StudentDemo#2026` |
+| Administrator | `ashton` | `ashtonruiz510` |
+| Print shop owner | `luffy` | `ashtonruiz` |
+| Student | `zoro` | `ashtonruiz` |
 
-Sample data (created by `python manage.py seed_demo`): 2 print shops owned by `shop_demo`, 6 price rules for
-"Campus Print Hub", 3 PDF documents uploaded by `student_demo`, and 5 orders, one in each status
-(Pending, Printing, Ready for pickup, Completed with a cash payment, Cancelled).
+Sample data: `luffy` owns print shops with price rules, and `zoro` has uploaded documents and placed orders
+to `luffy`'s shops in every status (Pending, Printing, Ready for pickup, Completed with a cash payment, Cancelled).
+Extra demo accounts with their own sample data are also created by `python manage.py seed_demo`
+(`admin_demo` / `AdminDemo#2026`, `shop_demo` / `ShopDemo#2026`, `student_demo` / `StudentDemo#2026`).
 
 ### Production setup
 | Requirement | How |
