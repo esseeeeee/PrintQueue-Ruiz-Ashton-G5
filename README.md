@@ -11,17 +11,17 @@ Full-stack Django (templates) + PostgreSQL / Supabase. No SQLite.
 
 The site runs on Render's free plan and sleeps when unused, so **the first load can take up to a minute**.
 
-### Test accounts (test passwords only)
-| Role | Username | Password |
-|---|---|---|
-| Administrator | `ashton` | `ashtonruiz510` |
-| Print shop owner | `luffy` | `ashtonruiz` |
-| Student | `zoro` | `ashtonruiz` |
+### Test accounts
+| Role | Username |
+|---|---|
+| Administrator | `ashton` |
+| Print shop owner | `luffy` |
+| Student | `zoro` |
 
 Sample data: `luffy` owns print shops with price rules, and `zoro` has uploaded documents and placed orders
 to `luffy`'s shops in every status (Pending, Printing, Ready for pickup, Completed with a cash payment, Cancelled).
 Extra demo accounts with their own sample data are also created by `python manage.py seed_demo`
-(`admin_demo` / `AdminDemo#2026`, `shop_demo` / `ShopDemo#2026`, `student_demo` / `StudentDemo#2026`).
+(`admin_demo`, `shop_demo`, `student_demo`).
 
 ### Production setup
 | Requirement | How |
